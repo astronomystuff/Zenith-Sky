@@ -1,4 +1,4 @@
-// 1562
+// Add Star Mag Changes with PM
 window.onerror = function (msg, src, line, col, err) {
   alert(
     "JS ERROR:\n" +
@@ -1559,7 +1559,6 @@ function isStarAboveHorizon(star) {
 }
 
 function nearestStarConstellation(raDeg, decDeg, stars) {
-    // IMPROVE THIS
     let best = null;
     let bestDist = Infinity;
 
