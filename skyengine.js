@@ -2387,7 +2387,7 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
   }
   
   // Sun
-  const sun = await computeBody("Sun", JD, latDeg, lonDeg);
+  const sun = await computeBody("Sun", jd, latDeg, lonDeg);
   const raRadSun  = sun.ra * Math.PI/180;
   const decRadSun = sun.dec * Math.PI/180;
   const magSun = sun.mag;
