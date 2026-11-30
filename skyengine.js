@@ -2354,37 +2354,100 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
       Neptune: 0x2033cc
     }[name];
 
-const geo = new THREE.BufferGeometry();
-geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3));
-geo.setAttribute("sizeAttr", new THREE.Float32BufferAttribute([planetSize], 1));
-geo.setAttribute("color", new THREE.Float32BufferAttribute([
-  ((color >> 16) & 255) / 255,
-  ((color >> 8)  & 255) / 255,
-  ( color        & 255) / 255
-], 3));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3));
+    geo.setAttribute("sizeAttr", new THREE.Float32BufferAttribute([planetSize], 1));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute([
+      ((color >> 16) & 255) / 255,
+      ((color >> 8)  & 255) / 255,
+      ( color        & 255) / 255
+    ], 3));
 
-const mat = material.clone();
-mat.onBeforeCompile = material.onBeforeCompile;
+    const mat = material.clone();
+    mat.onBeforeCompile = material.onBeforeCompile;
 
-const planetPoint = new THREE.Points(geo, mat);
-planetPoint.position.set(x, y, z);
-planetPoint.userData = {
-  type: "planet",
-  name,
-  mag: body.mag,
-  dist: body.dist,
-  phaseDeg: body.phaseDeg,
-  ra: body.ra,
-  dec: body.dec,
-  alt: alt * 180/Math.PI,
-  az: (az * 180/Math.PI + 360) % 360
-};
+    const planetPoint = new THREE.Points(geo, mat);
+    planetPoint.position.set(x, y, z);
+    planetPoint.userData = {
+      type: "planet",
+      name,
+      mag: body.mag,
+      dist: body.dist,
+      phaseDeg: body.phaseDeg,
+      ra: body.ra,
+      dec: body.dec,
+      alt: alt * 180/Math.PI,
+      az: (az * 180/Math.PI + 360) % 360
+    };
 
-sky3dPlanetMeshes.push(planetPoint);
-sky3dPlanetMap[name.toLowerCase()] = planetPoint;
-group.add(planetPoint);
-}
-}
+    sky3dPlanetMeshes.push(planetPoint);
+    sky3dPlanetMap[name.toLowerCase()] = planetPoint;
+    group.add(planetPoint);
+  }
+  }
+  
+  // Sun
+  const sun = await computeBody("Sun", JD, latDeg, lonDeg);
+  const raRadSun  = sun.ra * Math.PI/180;
+  const decRadSun = sun.dec * Math.PI/180;
+  const magSun = sun.mag;
+
+  const HSun = lst - raRadSun;
+
+  const sinAltSun = Math.sin(latRad) * Math.sin(decRadSun) +
+                   Math.cos(latRad) * Math.cos(decRadSun) * Math.cos(HSun);
+  const altTrueSun = Math.asin(sinAltSun);
+  const altRefracSun = applyAtmosphericRefraction(altTrueSun * (180 / Math.PI));
+  const altSun = altRefracSun * (Math.PI / 180);
+
+  const cosAzSun = (Math.sin(decRadSun) - Math.sin(altTrueSun) * Math.sin(latRad)) /
+                   (Math.cos(altTrueSun) * Math.cos(latRad));
+  const sinAzSun = -Math.cos(decRadSun) * Math.sin(HSun) / Math.cos(altTrueSun);
+  const azSun = Math.atan2(sinAzSun, cosAzSun);
+
+  const xSun = -Math.cos(altSun) * Math.sin(azSun);
+  const ySun = Math.sin(altSun);
+  const zSun = Math.cos(altSun) * Math.cos(azSun);
+  if (altSun > 0) {
+    const sunGeo = new THREE.BufferGeometry();
+    sunGeo.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([0, 0, 0], 3)
+    );
+    
+    const SUN_DIAMETER_AU = 0.009301;
+    const sunAngularDiameter =
+      2 * Math.atan(SUN_DIAMETER_AU / (2 * sun.dist));
+
+    // Convert angular diameter into size
+    const sunSize = 2 * Math.tan(sunAngularDiameter / 2);
+    sunGeo.setAttribute(
+      "sizeAttr",
+      new THREE.Float32BufferAttribute([sunSize], 1)
+    );
+
+    sunGeo.setAttribute(
+      "color",
+      new THREE.Float32BufferAttribute([1, 0.85, 0.35], 3)
+    );
+
+    const sunMat = material.clone();
+    const sunPoint = new THREE.Points(sunGeo, sunMat);
+
+    sunPoint.position.set(xSun, ySun, zSun);
+    sunPoint.userData = {
+      type: "sun",
+      name: "Sun",
+      dist: sun.dist,
+      mag: magSun,
+      ra: sun.ra,
+      dec: sun.dec,
+      alt: altSun * 180 / Math.PI,
+      az: (azSun * 180 / Math.PI + 360) % 360
+    };
+
+    group.add(sunPoint);
+  }
 
   return group;
 }
