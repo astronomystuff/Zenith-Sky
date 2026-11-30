@@ -2423,7 +2423,7 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
     // Convert angular diameter to the existing sizeAttr system
     const sunSizeRaw = sunAngularDiameter / material.size;
     let sunSize = sunSizeRaw;
-    if (isMobile) sunSize *= 15;
+    sunSize = 15 * sunSize;
 
     sunGeo.setAttribute(
       "sizeAttr",
