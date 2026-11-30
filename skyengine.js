@@ -2414,13 +2414,15 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
       "position",
       new THREE.Float32BufferAttribute([0, 0, 0], 3)
     );
-    
+
+    // Actual angular diameter of the Sun
     const SUN_DIAMETER_AU = 0.009301;
     const sunAngularDiameter =
       2 * Math.atan(SUN_DIAMETER_AU / (2 * sun.dist));
 
-    // Convert angular diameter into size
-    const sunSize = 2 * Math.tan(sunAngularDiameter / 2);
+    // Convert angular diameter to the existing sizeAttr system
+    const sunSize = sunAngularDiameter / material.size;
+
     sunGeo.setAttribute(
       "sizeAttr",
       new THREE.Float32BufferAttribute([sunSize], 1)
@@ -2432,6 +2434,30 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
     );
 
     const sunMat = material.clone();
+    sunMat.map = null;
+    sunMat.vertexColors = true;
+
+    sunMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "void main() {",
+        "attribute float sizeAttr;\nvoid main() {"
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "gl_PointSize = size;",
+        "gl_PointSize = size * sizeAttr;"
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "void main() {",
+        `void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          if (length(uv) > 0.5) discard;
+        `
+      );
+    };
+
+    sunMat.needsUpdate = true;
+
     const sunPoint = new THREE.Points(sunGeo, sunMat);
 
     sunPoint.position.set(xSun, ySun, zSun);
