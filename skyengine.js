@@ -1959,6 +1959,40 @@ function computePlanetOrbitalVelocity(name, JD) {
     return v_kms;
 }
 
+function computeSunPos(JD, latDeg, lonDeg) {
+    const C_AU_PER_DAY = 173.144632674240;
+
+    // 1. Geometric Earth at JD to find light-travel time
+    const earthNow = VSOP87_Earth(JD);
+    const rNow = Math.hypot(earthNow.x, earthNow.y, earthNow.z);
+    const lightTime = rNow / C_AU_PER_DAY;
+
+    // 2. Apparent Earth at retarded time (automatically accounts for light-time + aberration)
+    const earthRet = VSOP87_Earth(JD - lightTime);
+    const obs = observerPosition(earthRet, JD, latDeg, lonDeg);
+
+    // Sun is at (0, 0, 0), so vector from observer to Sun is -obs
+    const dx = -obs.x;
+    const dy = -obs.y;
+    const dz = -obs.z;
+    const dist = Math.hypot(dx, dy, dz);
+
+    const { ra, dec } = eclipticToEquatorial(dx, dy, dz);
+    return {
+        ra,
+        dec,
+        dist
+    };
+}
+
+function computeSunMag(dist) {
+    const mag = -26.74 + 5 * Math.log10(dist);
+  
+    return {
+        mag
+    };
+}
+
 // ===========================
 // computeBodyPosition 
 // ===========================
@@ -1986,14 +2020,18 @@ async function computeBodyPosition(name, JD, latDeg, lonDeg) {
         return { ra, dec };
     }
 
+    // 2. Sun
+    if (name === "Sun") {
+        return computeSunPos(JD, latDeg, lonDeg);
+    }
 
-    // 2. Pluto
+    // 3. Pluto
     if (name === "Pluto") {
         const {x, y, z} = VSOP87_Pluto(JD);
         return toObserverRADEC(x, y, z, JD, latDeg, lonDeg);
     }
 
-    // 3. Horizons API
+    // 4. Horizons API
     const {x, y, z} = await horizonsStateVector(name, JD);
     const raDec = toObserverRADEC(x, y, z, JD, latDeg, lonDeg);
 }
@@ -2001,7 +2039,12 @@ async function computeBodyPosition(name, JD, latDeg, lonDeg) {
 // ===========================
 // computeBodyMagnitude 
 // ===========================
-async function computeBodyMagnitude(name, JD) {
+async function computeBodyMagnitude(name, JD, latDeg, lonDeg) {
+    if (name === "Sun") {
+      const { dist } = computeSunPos(JD, latDeg, lonDeg);
+      const { mag } = computeSunMag(dist);
+      return { mag, dist, phaseDeg: 100};
+    }
     const planet = VSOP87_Planet(name, JD);
     const earth  = VSOP87_Earth(JD);
     const r = Math.hypot(planet.x, planet.y, planet.z);
@@ -2128,7 +2171,7 @@ function computeAsteroid(name, JD, latDeg, lonDeg) {
 // ===========================
 async function computeBody(name, JD, latDeg, lonDeg) {
     const { ra, dec } = await computeBodyPosition(name, JD, latDeg, lonDeg);
-    const { mag, dist, phaseDeg } = await computeBodyMagnitude(name, JD);
+    const { mag, dist, phaseDeg } = await computeBodyMagnitude(name, JD, latDeg, lonDeg);
 
     return { ra, dec, mag, dist, phaseDeg };
 }
