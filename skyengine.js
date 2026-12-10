@@ -1061,7 +1061,12 @@ function applyAnnualAberration(raDeg, decDeg, earthVel) {
 
 
 function vondrakPrecessionOffset(jd, ra, dec) {
-  // Cite Paper Here 
+  /* 
+  Vondrák, J., Capitaine, N., & Wallace, P. (2011). 
+  New precession expressions, valid for long time intervals. 
+  Astronomy & Astrophysics, 534, A22. DOI: 10.1051/0004-6361/201117274 (https://doi.org)
+  */
+
   const T = (jd - 2451545.0) / 36525.0;
   if (T === 0) return { dRa: 0, dDec: 0 };
 
