@@ -1,4 +1,4 @@
-// Add Star Mag Changes with PM
+// NOTE: Add Star Mag Changes with PM
 window.onerror = function (msg, src, line, col, err) {
   alert(
     "JS ERROR:\n" +
@@ -1270,8 +1270,16 @@ function applyPrecession(raDeg, decDeg, rbp, velOfEarth, eps, dpsi, deps, earthP
   const deg2rad = PI / 180;
   const rad2deg = 180 / PI;
   
-  const ra = raDeg * deg2rad;
-  const dec = decDeg * deg2rad;
+  let ra = raDeg * deg2rad;
+  let dec = decDeg * deg2rad;
+  
+  if (distance > 0) {
+    const raTemp = ra * rad2deg;
+    const decTemp = dec * rad2deg;
+    const par = applyParallax(raTemp, decTemp, earthPos, distance);
+    ra = par.raDeg * deg2rad;
+    dec = par.decDeg * deg2rad;
+  }
 
   const x0 = Math.cos(dec) * Math.cos(ra);
   const y0 = Math.cos(dec) * Math.sin(ra);
@@ -1291,12 +1299,6 @@ function applyPrecession(raDeg, decDeg, rbp, velOfEarth, eps, dpsi, deps, earthP
   const { raNutation, decNutation } = applyNutation(raDegPos, decDegPos, eps, dpsi, deps);
   raDegPos = raNutation;
   decDegPos = decNutation;
-  
-  if (distance > 0) {
-    const par = applyParallax(raDegPos, decDegPos, earthPos, distance);
-    raDegPos = par.raDeg;
-    decDegPos = par.decDeg;
-  }
   
   const earthVel = velOfEarth;
   
