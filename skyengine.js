@@ -1059,6 +1059,108 @@ function applyAnnualAberration(raDeg, decDeg, earthVel) {
     };
 }
 
+
+function vondrakPrecessionOffset(jd, ra, dec) {
+  // Cite Paper Here 
+  const T = (jd - 2451545.0) / 36525.0;
+  if (T === 0) return { dRa: 0, dDec: 0 };
+
+  const TWO_PI = 2 * Math.PI;
+  const AS2R = Math.PI / 648000.0; // arcseconds to radians
+  const T2 = T * T;
+  const T3 = T2 * T;
+
+  // Polynomial base terms (arcseconds)
+  let x =   5453.282155 + 0.4252841 * T - 0.00037173 * T2 - 152e-9 * T3;
+  let y = -73750.930350 - 0.7675452 * T - 0.00018725 * T2 + 231e-9 * T3;
+  let v =  75259.595326 + 0.0461349 * T - 0.00005550 * T2 -  80e-9 * T3;
+  let w =     26.518159 - 0.0591007 * T - 0.00002551 * T2 +  36e-9 * T3;
+
+  // Accumulate X_A and Y_A periodic series (Vondrák et al. 2011, Table 2)
+  const addXY = (P, cx, sx, cy, sy) => {
+    const arg = (TWO_PI * T) / P;
+    const c = Math.cos(arg);
+    const s = Math.sin(arg);
+    x += cx * c + sx * s;
+    y += cy * c + sy * s;
+  };
+
+  addXY( 256.75,  -819.940624, 81491.287984, 75004.344875,  1558.515853);
+  addXY( 708.15, -8444.676815,   787.163481,   624.033993,  7774.939698);
+  addXY( 274.20,  2600.009459,  1251.296102,  1251.136893, -2219.534038);
+  addXY( 241.45,  2755.175630, -1257.950837, -1102.212834, -2523.969396);
+  addXY(2309.00,  -167.659835, -2966.799730, -2660.664980,   247.850422);
+  addXY( 492.20,   871.855056,   639.744522,   699.291817,  -846.485643);
+  addXY( 396.10,    44.769698,   131.600209,   153.167220, -1393.124055);
+  addXY( 288.90,  -512.313065,  -445.040117,  -950.865637,   368.526116);
+  addXY( 231.10,  -819.415595,   584.522874,   499.754645,   749.045012);
+  addXY(1610.00,  -538.071099,   -89.756563,  -145.188210,   444.704518);
+  addXY( 620.00,  -189.793622,   524.429630,   558.116553,   235.934465);
+  addXY( 157.87,  -402.922932,   -13.549067,   -23.923029,   374.049623);
+  addXY( 220.30,   179.516345,  -210.157124,  -165.405086,  -171.330180);
+  addXY(1200.00,    -9.814756,   -44.919798,     9.344131,   -22.899655);
+
+  // Accumulate V_A and W_A periodic series (Vondrák et al. 2011, Table 5)
+  const addVW = (P, cv, sv, cw, sw) => {
+    const arg = (TWO_PI * T) / P;
+    const c = Math.cos(arg);
+    const s = Math.sin(arg);
+    v += cv * c + sv * s;
+    w += cw * c + sw * s;
+  };
+
+  addVW( 256.75, -73711.656479,  3740.469844,  4107.948923, 80317.421541);
+  addVW( 402.90,   1338.703810, -7619.864469, -5212.021439,  -973.964881);
+  addVW( 292.00,  -2102.113931, -1168.868697, -1161.734038,  1980.130219);
+  addVW( 274.20,  -1237.679154,  3101.092117,  3288.125810,  1315.324568);
+  addVW( 241.45,   1031.024249,  2474.428418,  2684.081582, -1144.800451);
+  addVW( 157.87,    221.209559, -1699.410673, -1625.788259,  -213.158325);
+  addVW( 708.15,   -130.642468,  -634.420997, -1920.032088,   357.375148);
+  addVW(2309.00,   -335.984247,   -72.018405,  -113.715048,  -156.067912);
+  addVW( 537.22,    467.533287,   843.007092,   594.562037,   -70.507850);
+  addVW( 231.10,   -226.324142,  -581.939534,  -643.236992,   270.980920);
+  addVW( 375.22,   -765.341723,   241.809012,   153.070947,   643.379879);
+  addVW( 175.92,    368.572745,   262.586453,   259.200239,  -334.222195);
+  addVW( 153.70,   -374.355333,  -358.994566,  -334.555555,   350.682234);
+  addVW( 347.23,    197.458502,  -133.002693,  -102.424278,  -167.044988);
+
+  // Convert arcseconds to dimensionless direction cosines
+  const XA = x * AS2R;
+  const YA = y * AS2R;
+  const VA = v * AS2R;
+  const WA = w * AS2R;
+
+  // Extract equatorial precession angles
+  const r = Math.sqrt(XA * XA + YA * YA);
+  const thetaA = Math.atan2(r, Math.sqrt(Math.max(0, 1 - r * r)));
+  const zetaA  = Math.atan2(-YA, XA);
+  const zA     = Math.atan2(VA, WA);
+
+  // Scalar spherical trigonometry rotation from J2000.0 to epoch T
+  const sinDec0 = Math.sin(dec);
+  const cosDec0 = Math.cos(dec);
+  const sinTh   = Math.sin(thetaA);
+  const cosTh   = Math.cos(thetaA);
+  const raZeta  = ra + zetaA;
+  const sinRaZ  = Math.sin(raZeta);
+  const cosRaZ  = Math.cos(raZeta);
+
+  const A = cosDec0 * sinRaZ;
+  const B = cosTh * cosDec0 * cosRaZ - sinTh * sinDec0;
+  const C = sinTh * cosDec0 * cosRaZ + cosTh * sinDec0;
+
+  const newRa  = Math.atan2(A, B) + zA;
+  const newDec = Math.atan2(C, Math.sqrt(A * A + B * B));
+
+  // Compute offsets, wrapping dRa cleanly into [-PI, PI]
+  const rawDRa = newRa - ra;
+  const dRa  = Math.atan2(Math.sin(rawDRa), Math.cos(rawDRa));
+  const dDec = newDec - dec;
+
+  return { dRa, dDec };
+}
+
+
 function precessionMatrixIAU2006(jd) {
   const PI = Math.PI;
   const DJ00 = 2451545.0;
