@@ -1060,28 +1060,28 @@ function applyAnnualAberration(raDeg, decDeg, earthVel) {
 }
 
 
-function vondrakPrecessionOffset(jd, ra, dec) {
-  /* 
+/* 
   Vondrák, J., Capitaine, N., & Wallace, P. (2011). 
   New precession expressions, valid for long time intervals. 
   Astronomy & Astrophysics, 534, A22. DOI: 10.1051/0004-6361/201117274 (https://doi.org)
-  */
+*/
 
+function getPrecessionParamsLTI(jd) {
   const T = (jd - 2451545.0) / 36525.0;
-  if (T === 0) return { dRa: 0, dDec: 0 };
+  if (T === 0) {
+    return { isJ2000: true, sinTh: 0, cosTh: 1, zetaA: 0, zA: 0 };
+  }
 
   const TWO_PI = 2 * Math.PI;
-  const AS2R = Math.PI / 648000.0; // arcseconds to radians
+  const AS2R = Math.PI / 648000.0;
   const T2 = T * T;
   const T3 = T2 * T;
 
-  // Polynomial base terms (arcseconds)
   let x =   5453.282155 + 0.4252841 * T - 0.00037173 * T2 - 152e-9 * T3;
   let y = -73750.930350 - 0.7675452 * T - 0.00018725 * T2 + 231e-9 * T3;
   let v =  75259.595326 + 0.0461349 * T - 0.00005550 * T2 -  80e-9 * T3;
   let w =     26.518159 - 0.0591007 * T - 0.00002551 * T2 +  36e-9 * T3;
 
-  // Accumulate X_A and Y_A periodic series (Vondrák et al. 2011, Table 2)
   const addXY = (P, cx, sx, cy, sy) => {
     const arg = (TWO_PI * T) / P;
     const c = Math.cos(arg);
@@ -1105,7 +1105,6 @@ function vondrakPrecessionOffset(jd, ra, dec) {
   addXY( 220.30,   179.516345,  -210.157124,  -165.405086,  -171.330180);
   addXY(1200.00,    -9.814756,   -44.919798,     9.344131,   -22.899655);
 
-  // Accumulate V_A and W_A periodic series (Vondrák et al. 2011, Table 5)
   const addVW = (P, cv, sv, cw, sw) => {
     const arg = (TWO_PI * T) / P;
     const c = Math.cos(arg);
@@ -1129,23 +1128,30 @@ function vondrakPrecessionOffset(jd, ra, dec) {
   addVW( 153.70,   -374.355333,  -358.994566,  -334.555555,   350.682234);
   addVW( 347.23,    197.458502,  -133.002693,  -102.424278,  -167.044988);
 
-  // Convert arcseconds to dimensionless direction cosines
   const XA = x * AS2R;
   const YA = y * AS2R;
   const VA = v * AS2R;
   const WA = w * AS2R;
 
-  // Extract equatorial precession angles
   const r = Math.sqrt(XA * XA + YA * YA);
   const thetaA = Math.atan2(r, Math.sqrt(Math.max(0, 1 - r * r)));
-  const zetaA  = Math.atan2(-YA, XA);
-  const zA     = Math.atan2(VA, WA);
 
-  // Scalar spherical trigonometry rotation from J2000.0 to epoch T
+  return {
+    isJ2000: false,
+    sinTh: Math.sin(thetaA),
+    cosTh: Math.cos(thetaA),
+    zetaA: Math.atan2(-YA, XA),
+    zA: Math.atan2(VA, WA),
+  };
+}
+
+function applyPrecessionOffsetLTI(sinTh, cosTh, zetaA, zA, ra, dec) {
+  if (sinTh === 0 && zetaA === 0 && zA === 0) {
+    return { dRa: 0, dDec: 0 };
+  }
+
   const sinDec0 = Math.sin(dec);
   const cosDec0 = Math.cos(dec);
-  const sinTh   = Math.sin(thetaA);
-  const cosTh   = Math.cos(thetaA);
   const raZeta  = ra + zetaA;
   const sinRaZ  = Math.sin(raZeta);
   const cosRaZ  = Math.cos(raZeta);
@@ -1157,7 +1163,6 @@ function vondrakPrecessionOffset(jd, ra, dec) {
   const newRa  = Math.atan2(A, B) + zA;
   const newDec = Math.atan2(C, Math.sqrt(A * A + B * B));
 
-  // Compute offsets, wrapping dRa cleanly into [-PI, PI]
   const rawDRa = newRa - ra;
   const dRa  = Math.atan2(Math.sin(rawDRa), Math.cos(rawDRa));
   const dDec = newDec - dec;
@@ -3948,3 +3953,5 @@ window.computeAsteroid = computeAsteroid;
 window.loadAsteroidData = loadAsteroidData;
 window.computeNutationAngles = computeNutationAngles;
 window.searchSky3D = searchSky3D;
+window.applyPrecessionOffsetLTI = applyPrecessionOffsetLTI;
+window.getPrecessionParamsLTI = getPrecessionParamsLTI;
