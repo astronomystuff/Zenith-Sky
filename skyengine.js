@@ -926,7 +926,7 @@ function computeNutationAngles(jd) {
   const arcsec2rad = (Math.PI / 180) / 3600;
   const t = (jd - 2451545.0) / 36525.0;
 
-  const m  = (357.5291092 + 35999.0502909 * t) * deg2rad;  // Sun mean anomaly
+  const m  = (357.5291092 + 35999.0502909 * t) * deg2rad;  // Sun mean anomaly NOTE: UPDATE FOR LONG TIME INTERVALS (m, mp, f, d, and om)
   const mp = (134.9634114 + 477198.8675055 * t) * deg2rad; // Moon mean anomaly
   const f  = (93.2720950  + 483202.0175273 * t) * deg2rad; // Moon latitude argument
   const d  = (297.8501921 + 445267.1114034 * t) * deg2rad; // Moon mean elongation
@@ -939,7 +939,7 @@ function computeNutationAngles(jd) {
     [  -0.2274,  0.0977,  0,   0,  2,  0,   2 ], // Lunar semi-monthly (13.7 d)
     [   0.2062, -0.0895,  0,   0,  0,  0,   2 ], // Node 2nd harmonic (9.3 yr)
     [   0.1426,  0.0054,  0,   1,  0,  0,   0 ], // Lunar anomaly / perigee (27.6 d)
-    [   0.0712, -0.0007,  1,   0,  0,  0,   0 ], // Solar anomaly / eccentricity (1 yr)
+    [   0.0712, -0.0007,  1,   0,  0,  0,   0 ], // Solar anomaly / eccentricity (1 yr) NOTE: CHECK THESE ARE THE CORRECT TERMS
     [  -0.0517,  0.0224,  0,   1,  2,  0,   2 ], // Lunar fortnightly (13.6 d)
     [  -0.0386,  0.0200,  0,   0,  2,  0,   1 ], // Solar / node term (177.3 d)
     [  -0.0301,  0.0129,  1,   0,  2, -2,   2 ], // Solar semi-annual variation (121.7 d)
@@ -967,7 +967,7 @@ function computeNutationAngles(jd) {
     t * (-0.0001831 +
     t * (0.00200340 +
     t * (-0.000000576 +
-    t * (-0.0000000434)))));
+    t * (-0.0000000434))))); // NOTE: CHANGE IAU POLYNOMIAL FOR LONG TIME INTERVALS
 
   const eps = epsArcsec * arcsec2rad;
 
