@@ -8,6 +8,7 @@ window.onerror = function (msg, src, line, col, err) {
   );
 };
 
+
 window.sky3dScene = null;
 window.sky3dCamera = null;
 window.sky3dRenderer = null;
@@ -1145,11 +1146,13 @@ function getPrecessionParamsLTI(jd) {
   };
 }
 
-function applyPrecessionOffsetLTI(sinTh, cosTh, zetaA, zA, ra, dec) {
+function applyPrecessionOffsetLTI(sinTh, cosTh, zetaA, zA, raDeg, decDeg) {
   if (sinTh === 0 && zetaA === 0 && zA === 0) {
     return { dRa: 0, dDec: 0 };
   }
 
+  const ra = raDeg * (Math.PI / 180);
+  const dec = decDeg * (Math.PI / 180);
   const sinDec0 = Math.sin(dec);
   const cosDec0 = Math.cos(dec);
   const raZeta  = ra + zetaA;
@@ -1164,8 +1167,11 @@ function applyPrecessionOffsetLTI(sinTh, cosTh, zetaA, zA, ra, dec) {
   const newDec = Math.atan2(C, Math.sqrt(A * A + B * B));
 
   const rawDRa = newRa - ra;
-  const dRa  = Math.atan2(Math.sin(rawDRa), Math.cos(rawDRa));
-  const dDec = newDec - dec;
+  const dRaRad  = Math.atan2(Math.sin(rawDRa), Math.cos(rawDRa));
+  const dDecRad = newDec - dec;
+
+  const dRa  = dRaRad * (180 / Math.PI);
+  const dDec = dDecRad * (180 / Math.PI);
 
   return { dRa, dDec };
 }
