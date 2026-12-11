@@ -1271,7 +1271,7 @@ function precessionMatrixIAU2006(jd) {
   return fw2m(gamb, phib, psib, epsa);
 }
 
-function applyPrecession(raDeg, decDeg, rbp, velOfEarth, eps, dpsi, deps, earthPos, distance) {
+function applyPrecession(jd, raDeg, decDeg, rbp, sinTh, cosTh, zetaA, zA, velOfEarth, eps, dpsi, deps, earthPos, distance) {
   const PI = Math.PI;
   const deg2rad = PI / 180;
   const rad2deg = 180 / PI;
@@ -1667,7 +1667,14 @@ function isStarAboveHorizon(star) {
   };
   const dist = star.dist;
   const pm = applyProperMotionFromXYZ(star, years);
-  const prec = applyPrecession(pm.raDeg, pm.decDeg, rbp, earthVel, eps, dpsi, deps, earthPos, dist);
+  const {
+    isJ2000,
+    sinTh,
+    cosTh,
+    zetaA,
+    zA
+  } = getPrecessionParamsLTI(jd);
+  const prec = applyPrecession(jd, pm.raDeg, pm.decDeg, rbp, sinTh, cosTh, zetaA, zA, earthVel, eps, dpsi, deps, earthPos, dist);
   const raRad  = prec.raDeg * Math.PI / 180;
   const decRad = prec.decDeg * Math.PI / 180;
   const latRad = latDeg * Math.PI / 180;
@@ -2310,6 +2317,13 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
   let dynamicMagLimit = 6 + 1.8 * Math.log2(60 / fov);
   dynamicMagLimit = Math.max(2, Math.min(15, dynamicMagLimit));
   const rbp = precessionMatrixIAU2006(jd);
+  const {
+    isJ2000,
+    sinTh,
+    cosTh,
+    zetaA,
+    zA
+  } = getPrecessionParamsLTI(jd);
   const { eps, dpsi, deps } = computeNutationAngles(jd);
   const earthPos = VSOP87_Earth(jd);
   const earthVel = {
@@ -2323,7 +2337,7 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
   for (let i = 0; i < sky3dStarBase.length; i++) {
     const s = sky3dStarBase[i];
     const pm = applyProperMotionFromXYZ(s, years);
-    const prec = applyPrecession(pm.raDeg, pm.decDeg, rbp, earthVel, eps, dpsi, deps, earthPos, s.dist);
+    const prec = applyPrecession(jd, pm.raDeg, pm.decDeg, rbp, sinTh, cosTh, zetaA, zA, earthVel, eps, dpsi, deps, earthPos, s.dist);
     const raRad  = prec.raDeg * Math.PI / 180;
     const decRad = prec.decDeg * Math.PI / 180;
 
@@ -2624,6 +2638,13 @@ export function drawConstellationLines(linesJson, sky3dStarBase, sky3dRootGroup)
   let dynamicMagLimit = 6 + 1.8 * Math.log2(60 / fov);
   dynamicMagLimit = Math.max(2, Math.min(15, dynamicMagLimit));
   const rbp = precessionMatrixIAU2006(jd);
+  const {
+    isJ2000,
+    sinTh,
+    cosTh,
+    zetaA,
+    zA
+  } = getPrecessionParamsLTI(jd);
   const { eps, dpsi, deps } = computeNutationAngles(jd);
   const earthPos = VSOP87_Earth(jd);
   const earthVel = {
@@ -2660,7 +2681,7 @@ export function drawConstellationLines(linesJson, sky3dStarBase, sky3dRootGroup)
 
       // --- A ---
       const pmA = applyProperMotionFromXYZ(A, years);
-      const precA = applyPrecession(pmA.raDeg, pmA.decDeg, rbp, earthVel, eps, dpsi, deps, earthPos, A.dist);
+      const precA = applyPrecession(jd, pmA.raDeg, pmA.decDeg, rbp, sinTh, cosTh, zetaA, zA, earthVel, eps, dpsi, deps, earthPos, A.dist);
       const raA  = precA.raDeg  * Math.PI/180;
       const decA = precA.decDeg * Math.PI/180;
       
@@ -2685,7 +2706,7 @@ export function drawConstellationLines(linesJson, sky3dStarBase, sky3dRootGroup)
 
       // --- B ---
       const pmB = applyProperMotionFromXYZ(B, years);
-      const precB = applyPrecession(pmB.raDeg, pmB.decDeg, rbp, earthVel, eps, dpsi, deps, earthPos, B.dist);
+      const precB = applyPrecession(jd, pmB.raDeg, pmB.decDeg, rbp, sinTh, cosTh, zetaA, zA, earthVel, eps, dpsi, deps, earthPos, B.dist);
       const raB  = precB.raDeg  * Math.PI/180;
       const decB = precB.decDeg * Math.PI/180;
       const haB = lstRad - raB;
@@ -3510,6 +3531,13 @@ function searchSky3D(query) {
   const jd = toJulianDate(civil);
   const years = (jd - 2451545.0) / 365.25;
   const rbp = precessionMatrixIAU2006(jd);
+  const {
+    isJ2000,
+    sinTh,
+    cosTh,
+    zetaA,
+    zA
+  } = getPrecessionParamsLTI(jd);
   const { eps, dpsi, deps } = computeNutationAngles(jd);
   const earthPos = VSOP87_Earth(jd);
   const earthVel = {
@@ -3522,7 +3550,7 @@ function searchSky3D(query) {
   const pmDecMas = star.pmDec;  // mas/yr
   const pmTotalMas = Math.sqrt(pmRaMas * pmRaMas + pmDecMas * pmDecMas);
   const pmTotal = pmTotalMas / 1000;
-  const prec = applyPrecession(pm.raDeg, pm.decDeg, rbp, earthVel, eps, dpsi, deps, earthPos, star.dist);
+  const prec = applyPrecession(jd, pm.raDeg, pm.decDeg, rbp, sinTh, cosTh, zetaA, zA, earthVel, eps, dpsi, deps, earthPos, star.dist);
   const desigs = [];
     if (star.proper) desigs.push(star.proper);
     if (star.bayer) {
