@@ -1286,21 +1286,37 @@ function applyPrecession(jd, raDeg, decDeg, rbp, sinTh, cosTh, zetaA, zA, velOfE
     ra = par.raDeg * deg2rad;
     dec = par.decDeg * deg2rad;
   }
+  
+  let raDegPos = ra;
+  let decDegPos = dec;
 
-  const x0 = Math.cos(dec) * Math.cos(ra);
-  const y0 = Math.cos(dec) * Math.sin(ra);
-  const z0 = Math.sin(dec);
-  const x = rbp[0][0]*x0 + rbp[0][1]*y0 + rbp[0][2]*z0;
-  const y = rbp[1][0]*x0 + rbp[1][1]*y0 + rbp[1][2]*z0;
-  const z = rbp[2][0]*x0 + rbp[2][1]*y0 + rbp[2][2]*z0;
+  if (Math.abs(jd - 2451545.0) <= 182625) {
+    const x0 = Math.cos(dec) * Math.cos(ra);
+    const y0 = Math.cos(dec) * Math.sin(ra);
+    const z0 = Math.sin(dec);
+    const x = rbp[0][0]*x0 + rbp[0][1]*y0 + rbp[0][2]*z0;
+    const y = rbp[1][0]*x0 + rbp[1][1]*y0 + rbp[1][2]*z0;
+    const z = rbp[2][0]*x0 + rbp[2][1]*y0 + rbp[2][2]*z0;
 
-  const r = Math.sqrt(x*x + y*y + z*z);
-  const decNew = Math.asin(z / r);
-  let raNew = Math.atan2(y, x);
-  if (raNew < 0) raNew += 2*PI;
+    const r = Math.sqrt(x*x + y*y + z*z);
+    const decNew = Math.asin(z / r);
+    let raNew = Math.atan2(y, x);
+    if (raNew < 0) raNew += 2*PI;
 
-  let raDegPos = raNew * rad2deg;
-  let decDegPos = decNew * rad2deg;
+    raDegPos = raNew * rad2deg;
+    decDegPos = decNew * rad2deg;
+    
+    } else {
+      
+    const raDegL = raDegPos * rad2deg;
+    const decDegL = decDegPos * rad2deg
+    const { dRa, dDec } = applyPrecessionOffsetLTI(sinTh, cosTh, zetaA, zA, raDegL, decDegL);
+    const raL = raDegL + dRa;
+    const decL = decDegL + dDec;
+      
+    raDegPos = raL;
+    decDegPos = decL;
+  }
 
   const { raNutation, decNutation } = applyNutation(raDegPos, decDegPos, eps, dpsi, deps);
   raDegPos = raNutation;
