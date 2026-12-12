@@ -1666,14 +1666,21 @@ function isStarAboveHorizon(star) {
       vz: earthPos.vz
   };
   const dist = star.dist;
+  let isJ2000;
+  let sinTh;
+  let cosTh;
+  let zetaA;
+  let zA;
+  if (Math.abs(jd - 2451545.0) >= 182625) {
+    ({
+      isJ2000,
+      sinTh,
+      cosTh,
+      zetaA,
+      zA
+    } = getPrecessionParamsLTI(jd));
+  }
   const pm = applyProperMotionFromXYZ(star, years);
-  const {
-    isJ2000,
-    sinTh,
-    cosTh,
-    zetaA,
-    zA
-  } = getPrecessionParamsLTI(jd);
   const prec = applyPrecession(jd, pm.raDeg, pm.decDeg, rbp, sinTh, cosTh, zetaA, zA, earthVel, eps, dpsi, deps, earthPos, dist);
   const raRad  = prec.raDeg * Math.PI / 180;
   const decRad = prec.decDeg * Math.PI / 180;
@@ -2317,13 +2324,20 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
   let dynamicMagLimit = 6 + 1.8 * Math.log2(60 / fov);
   dynamicMagLimit = Math.max(2, Math.min(15, dynamicMagLimit));
   const rbp = precessionMatrixIAU2006(jd);
-  const {
-    isJ2000,
-    sinTh,
-    cosTh,
-    zetaA,
-    zA
-  } = getPrecessionParamsLTI(jd);
+  let isJ2000;
+  let sinTh;
+  let cosTh;
+  let zetaA;
+  let zA;
+  if (Math.abs(jd - 2451545.0) >= 182625) {
+    ({
+      isJ2000,
+      sinTh,
+      cosTh,
+      zetaA,
+      zA
+    } = getPrecessionParamsLTI(jd));
+  }
   const { eps, dpsi, deps } = computeNutationAngles(jd);
   const earthPos = VSOP87_Earth(jd);
   const earthVel = {
@@ -2638,13 +2652,20 @@ export function drawConstellationLines(linesJson, sky3dStarBase, sky3dRootGroup)
   let dynamicMagLimit = 6 + 1.8 * Math.log2(60 / fov);
   dynamicMagLimit = Math.max(2, Math.min(15, dynamicMagLimit));
   const rbp = precessionMatrixIAU2006(jd);
-  const {
-    isJ2000,
-    sinTh,
-    cosTh,
-    zetaA,
-    zA
-  } = getPrecessionParamsLTI(jd);
+  let isJ2000;
+  let sinTh;
+  let cosTh;
+  let zetaA;
+  let zA;
+  if (Math.abs(jd - 2451545.0) >= 182625) {
+    ({
+      isJ2000,
+      sinTh,
+      cosTh,
+      zetaA,
+      zA
+    } = getPrecessionParamsLTI(jd));
+  }
   const { eps, dpsi, deps } = computeNutationAngles(jd);
   const earthPos = VSOP87_Earth(jd);
   const earthVel = {
@@ -3531,13 +3552,20 @@ function searchSky3D(query) {
   const jd = toJulianDate(civil);
   const years = (jd - 2451545.0) / 365.25;
   const rbp = precessionMatrixIAU2006(jd);
-  const {
-    isJ2000,
-    sinTh,
-    cosTh,
-    zetaA,
-    zA
-  } = getPrecessionParamsLTI(jd);
+  let isJ2000;
+  let sinTh;
+  let cosTh;
+  let zetaA;
+  let zA;
+  if (Math.abs(jd - 2451545.0) >= 182625) {
+    ({
+      isJ2000,
+      sinTh,
+      cosTh,
+      zetaA,
+      zA
+    } = getPrecessionParamsLTI(jd));
+  }
   const { eps, dpsi, deps } = computeNutationAngles(jd);
   const earthPos = VSOP87_Earth(jd);
   const earthVel = {
