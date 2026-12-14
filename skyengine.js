@@ -868,6 +868,19 @@ if (!finite(vx) || !finite(vy) || !finite(vz)) {
 
 if (!finite(dist) || dist <= 0) dist = 1000;
 
+// ---------- Dust ----------
+let dust = 0;
+if (
+  finite(mag) &&
+  finite(absmag) &&
+  finite(dist) &&
+  dist > 0
+) {
+  dust = mag - absmag - 5 * Math.log10(dist) + 5;
+
+  if (!finite(dust) || dust < 0) dust = 0;
+}
+
     stars.push({
       tyc:    cols[idx.tyc],
       gaia:   cols[idx.gaia],
@@ -884,7 +897,7 @@ if (!finite(dist) || dist <= 0) dist = 1000;
       dist,
       raDeg0: raDeg,
       decDeg0:  decDeg,
-      pmRa, pmDec, rv, mag, absmag, 
+      pmRa, pmDec, rv, mag, absmag, dust
       vx, vy, vz,
       spect: cols[idx.spect]
     });
