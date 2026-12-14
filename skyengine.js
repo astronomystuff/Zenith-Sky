@@ -897,7 +897,7 @@ if (
       dist,
       raDeg0: raDeg,
       decDeg0:  decDeg,
-      pmRa, pmDec, rv, mag, absmag, dust
+      pmRa, pmDec, rv, mag, absmag, dust,
       vx, vy, vz,
       spect: cols[idx.spect]
     });
