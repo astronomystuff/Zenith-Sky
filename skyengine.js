@@ -2974,7 +2974,13 @@ function proximaCore() {
 
     // --- Sun ---
     if (raw.includes("sun") || raw.includes("sol")) {
-      searchSky3D("sol");
+      if (sky3dSunPoint && sky3dSunPoint.userData.alt > 0) {
+        searchSky3D("sol");
+        return;
+      } else {
+        alert("Sun is below the horizon.");
+        return;
+      }
     }
   
     // --- HD direct match ---
