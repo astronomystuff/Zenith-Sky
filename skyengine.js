@@ -2587,62 +2587,25 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
   const ySun = Math.sin(altSun);
   const zSun = Math.cos(altSun) * Math.cos(azSun);
   if (altSun > 0) {
-    const sunGeo = new THREE.BufferGeometry();
-    sunGeo.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute([0, 0, 0], 3)
-    );
-
-    // Actual angular diameter of the Sun
+    // True angular diameter
     const SUN_DIAMETER_AU = 0.009301;
-    const sunAngularDiameter =
-      2 * Math.atan(SUN_DIAMETER_AU / (2 * sun.dist));
+    const sunAngularDiameter = 2 * Math.atan(SUN_DIAMETER_AU / (2 * sun.dist));
+    const sunRadius = Math.tan(sunAngularDiameter / 2);
 
-    // Convert angular diameter to the existing sizeAttr system
-    const sunSizeRaw = sunAngularDiameter / material.size;
-    let sunSize = sunSizeRaw;
+    const sunGeo = new THREE.CircleGeometry(sunRadius, 48);
+    const sunMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1, 0.85, 0.35),
+      depthTest: false,
+      depthWrite: false,
+      transparent: true
+    });
 
-    sunGeo.setAttribute(
-      "sizeAttr",
-      new THREE.Float32BufferAttribute([sunSize], 1)
-    );
-
-    sunGeo.setAttribute(
-      "color",
-      new THREE.Float32BufferAttribute([1, 0.85, 0.35], 3)
-    );
-
-    const sunMat = material.clone();
-    sunMat.map = null;
-    sunMat.vertexColors = true;
-
-    sunMat.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "void main() {",
-        "attribute float sizeAttr;\nvoid main() {"
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "gl_PointSize = size;",
-        "gl_PointSize = size * sizeAttr;"
-      );
-
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "void main() {",
-        `void main() {
-          vec2 uv = gl_PointCoord - vec2(0.5);
-          if (length(uv) > 0.5) discard;
-        `
-      );
-    };
-
-    sunMat.depthTest = false;
-    sunMat.depthWrite = false;
-    sunMat.needsUpdate = true;
-
-    sky3dSunPoint = new THREE.Points(sunGeo, sunMat);
-    sky3dSunPoint.renderOrder = 10; 
-
+    sky3dSunPoint = new THREE.Mesh(sunGeo, sunMat);
+    sky3dSunPoint.renderOrder = 10;
+    
     sky3dSunPoint.position.set(xSun, ySun, zSun);
+    sky3dSunPoint.lookAt(0, 0, 0);
+
     sky3dSunPoint.userData = {
       type: "sun",
       name: "Sun",
