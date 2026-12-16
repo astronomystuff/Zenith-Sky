@@ -2601,6 +2601,9 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
   }
   
   // Sun
+  const showSun =
+    document.getElementById("sky3d-sun").checked;
+  if (showSun) {
   const sun = await computeBody("Sun", jd, latDeg, lonDeg);
   const raRadSun  = sun.ra * Math.PI/180;
   const decRadSun = sun.dec * Math.PI/180;
@@ -2654,6 +2657,7 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
     };
 
     group.add(sky3dSunPoint);
+  }
   }
 
   return group;
