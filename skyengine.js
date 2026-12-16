@@ -2041,7 +2041,6 @@ function computePlanetMagnitude(name, r, delta, phaseDeg, B = null, Bp = null) {
                  + 0.0009*a
                  + 0.000239*a*a
                  - 0.00000065*a*a*a;
-
         case "Mars":
             return logTerm
                  - 1.601
@@ -2544,8 +2543,10 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
     const mat = material.clone();
     mat.onBeforeCompile = material.onBeforeCompile;
 
+    
     const planetPoint = new THREE.Points(geo, mat);
     planetPoint.position.set(x, y, z);
+
     planetPoint.userData = {
       type: "planet",
       name,
@@ -2558,9 +2559,44 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
       az: (az * 180/Math.PI + 360) % 360
     };
 
+    // --- Planet disk ---
+    const PLANET_RADII_KM = {
+      Mercury: 2439.7,
+      Venus:   6051.8,
+      Mars:    3389.5,
+      Jupiter: 69911,
+      Saturn:  58232,
+      Uranus:  25362,
+      Neptune: 24622
+    };
+
+    const R = PLANET_RADII_KM[name];
+    const D = body.dist * 149597870.7; // AU to km
+
+    const planetRadius = R / D;
+
+    const diskGeo = new THREE.CircleGeometry(planetRadius, 48);
+    
+    const diskMat = new THREE.MeshBasicMaterial({
+      color: color,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true
+    });
+
+    const planetDisk = new THREE.Mesh(diskGeo, diskMat);
+    planetDisk.position.set(x, y, z);
+    planetDisk.lookAt(0, 0, 0);
+    planetDisk.renderOrder = 10;
+
+    // Keep references together
+    planetPoint.userData.disk = planetDisk;
+
     sky3dPlanetMeshes.push(planetPoint);
     sky3dPlanetMap[name.toLowerCase()] = planetPoint;
+
     group.add(planetPoint);
+    group.add(planetDisk);
   }
   }
   
