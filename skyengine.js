@@ -3351,7 +3351,6 @@ async function searchSkySun(sunObject) {
   const lockBtn = document.getElementById("sky3d-lock");
   if (lockBtn) lockBtn.disabled = false;
 }
-}
 
 
 async function searchSkyPlanet(planetPoint) {
