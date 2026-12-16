@@ -3247,6 +3247,157 @@ function sky3dClearInfo() {
   document.getElementById("sky3d-object-refract").textContent = "";
 }
 
+async function searchSkySun(name) {
+  const body = planetPoint.userData;
+  
+  // --- 1. Get planet position ---
+  const pos = new THREE.Vector3();
+  planetPoint.getWorldPosition(pos);
+
+  // --- 2. Direction ---
+  const dir = pos.clone().normalize();
+
+  // --- 3. Center Planet ---
+  const camForward = new THREE.Vector3(0, 0, -1);
+  const q = new THREE.Quaternion().setFromUnitVectors(dir, camForward);
+  sky3dRootGroup.quaternion.premultiply(q);
+
+  // --- 4. Store ---
+  window.sky3dSelectedWorldPos = dir.clone();
+
+  // --- 5. Remove Roll ---
+  const camForwardWorld = new THREE.Vector3(0, 0, -1)
+    .applyQuaternion(sky3dCamera.quaternion)
+    .normalize();
+
+  // World up (fixed reference)
+  const worldUp = new THREE.Vector3(0, 1, 0);
+
+  // Sky up
+  const skyUpWorld = new THREE.Vector3(0, 1, 0)
+    .applyQuaternion(sky3dRootGroup.quaternion)
+    .normalize();
+
+  const projectedSkyUp = skyUpWorld.clone().sub(
+    camForwardWorld.clone().multiplyScalar(skyUpWorld.dot(camForwardWorld))
+  ).normalize();
+
+  const projectedWorldUp = worldUp.clone().sub(
+    camForwardWorld.clone().multiplyScalar(worldUp.dot(camForwardWorld))
+  ).normalize();
+
+  let dot = projectedSkyUp.dot(projectedWorldUp);
+  dot = THREE.MathUtils.clamp(dot, -1, 1);
+
+  const angle = Math.acos(dot);
+
+  const cross = projectedSkyUp.clone().cross(projectedWorldUp);
+  const sign = cross.dot(camForwardWorld) < 0 ? -1 : 1;
+
+  // Apply roll correction
+  const rollQuat = new THREE.Quaternion()
+    .setFromAxisAngle(camForwardWorld, angle * sign);
+
+  sky3dRootGroup.quaternion.premultiply(rollQuat);
+
+
+  // --- 6. Update UI ---
+  const civil = getCivilFieldsFromUI();
+  const { latDeg, lonDeg } = getLocationFromUI();
+  const latRad = latDeg * Math.PI / 180;
+  const lst = getLSTRadians(civil, lonDeg);
+  const jd = toJulianDate(civil);
+  const years = (jd - 2451545.0) / 365.25;
+  const phaseDeg = body.phaseDeg;
+  const phaseRad = phaseDeg * Math.PI / 180;
+  const phase = (1 + Math.cos(phaseRad)) / 2;
+  const PLANET_RADII_KM = {
+    Mercury: 2439.7,
+    Venus:   6051.8,
+    Mars:    3389.5,
+    Jupiter: 69911,
+    Saturn:  58232,
+    Uranus:  25362,
+    Neptune: 24622
+  };
+  const R = PLANET_RADII_KM[body.name];
+  const D = body.dist * 149597870.7;
+  const theta = 2 * Math.atan(R / D);
+  const arcsec = theta * 206265;
+  const elongDeg = computePlanetElongation(body.name, jd);
+  const constellation = nearestStarConstellation(body.ra, body.dec, sky3dStarBase);
+  const helioDist = computePlanetHeliocentricDistance(body.name, jd);
+  const velocity = computePlanetOrbitalVelocity(body.name, jd);
+  const bodyForAlt = await computeBody(body.name, jd, latDeg, lonDeg);
+  const raRad  = bodyForAlt.ra * Math.PI / 180;
+  const decRad = bodyForAlt.dec * Math.PI / 180;
+  const H = lst - raRad;
+  const sinAlt = Math.sin(latRad) * Math.sin(decRad) +
+                 Math.cos(latRad) * Math.cos(decRad) * Math.cos(H);
+  const altTrue = Math.asin(sinAlt);
+  const alt = altTrue * 180 / Math.PI
+  const refract = body.alt - alt
+  
+  sky3dClearInfo();
+  document.getElementById("sky3d-object-name").textContent = body.name;
+  document.getElementById("sky3d-object-type").textContent = "Planet";
+  document.getElementById("sky3d-object-ra-dec").textContent =
+  `RA: ${(body.ra/15).toFixed(2)}h, Dec: ${body.dec.toFixed(2)}°`;
+  document.getElementById("sky3d-object-alt-az").textContent =
+  `Alt: ${body.alt.toFixed(2)}°, Az: ${body.az.toFixed(2)}°`;
+  const showAtmosphere =
+    document.getElementById("sky3d-atmosphere").checked;
+  if (showAtmosphere) {
+    document.getElementById("sky3d-object-refract").textContent =
+    `Atmospheric Refraction: ${(refract * 60).toFixed(2)}'`;
+  }
+  document.getElementById("sky3d-object-elongation").textContent =
+  `Elongation: ${elongDeg.toFixed(1)}°`;
+  document.getElementById("sky3d-object-helio-dist").textContent =
+  `Helio Dist: ${helioDist.toFixed(3)} AU`;
+  document.getElementById("sky3d-object-mag").textContent = 
+  `Mag: ${body.mag.toFixed(2)}`;
+  document.getElementById("sky3d-object-phase").textContent =
+  `Phase: ${(phase * 100).toFixed(1)}%`;
+  document.getElementById("sky3d-object-size").textContent =
+  `Angular Size: ${arcsec.toFixed(2)}″`;
+  document.getElementById("sky3d-object-distance").textContent =
+  `Dist: ${body.dist.toFixed(2)} AU`;
+  document.getElementById("sky3d-object-velocity").textContent =
+  `Velocity: ${velocity.toFixed(2)} km/s`;
+  document.getElementById("sky3d-object-constellation").textContent =
+  `Constellation: ${constellation}`;
+
+  // Proxima Planet Overview
+  const planetTemplates = [
+    "{Planet} is a planet currently in the constellation {con}. It is shining at a magnitude of {mag}. It is {dist} AU away from Earth moving at a speed of {vel} km/s. It is {phase}% illuminated with an angular size of {size} arcseconds. It is located at RA: {ra} Dec: {dec} and {alt} degrees above the horizon.",
+    "The planet {Planet} is currently in the constellation of {con}. It is currently shining with a magnitude of {mag}. It is {dist} AU away from Earth moving at a speed of {vel} km/s. It has a {phase}% illumination with an angular size of {size} arcseconds. It is located at RA: {ra} Dec: {dec}. It is {alt} degrees above the horizon.",
+    "The planet {Planet} can be observed in {con} at the coordinates RA: {ra} Dec: {dec}. It is glowing at magnitude {mag}. It is {dist} AU away from earth, with a current orbital speed of {vel} km/s. Its disk illumination stands at {phase}% spanning {size} arcseconds, positioned {alt} degrees above the horizon.",
+    "Positioned in {con}, {Planet} presents a {size} arcsecond disk with {phase}% solar illumination. It lies {dist} AU from Earth, moving along its orbit at {vel} km/s while shining at magnitude {mag}. It appears in the sky at RA: {ra} Dec: {dec}, sitting {alt}° above the horizon."
+  ];
+
+  let text = planetTemplates[Math.floor(Math.random() * planetTemplates.length)];
+
+  text = text
+    .replace("{Planet}", body.name)
+    .replace("{con}", constellation)
+    .replace("{mag}", body.mag.toFixed(2))
+    .replace("{dist}", body.dist.toFixed(2))
+    .replace("{vel}", velocity.toFixed(2))
+    .replace("{phase}", (phase * 100).toFixed(1))
+    .replace("{size}", arcsec.toFixed(2))
+    .replace("{ra}", (body.ra / 15).toFixed(2) + "h")
+    .replace("{dec}", body.dec.toFixed(2) + "°")
+    .replace("{alt}", body.alt.toFixed(2));
+
+  document.getElementById("sky3d-proxima-overview").textContent = text;
+  
+  const lockBtn = document.getElementById("sky3d-lock");
+  if (lockBtn) lockBtn.disabled = false;
+}
+}
+
+
 async function searchSkyPlanet(planetPoint) {
   const body = planetPoint.userData;
   
@@ -3406,9 +3557,13 @@ function searchSky3D(query) {
 
   if (!query) return;
 
-  // --- 1. Planet search ---
+  // --- 1. Planet and Sun Search ---
   if (sky3dPlanetMap[query]) {
     return searchSkyPlanet(sky3dPlanetMap[query]);
+  }
+
+  if (query === "sun" || query === "sol") {
+    return searchSkySun("Sol");
   }
 
   // --- 2. Star search ---
