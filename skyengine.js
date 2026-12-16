@@ -2601,7 +2601,6 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
     // Convert angular diameter to the existing sizeAttr system
     const sunSizeRaw = sunAngularDiameter / material.size;
     let sunSize = sunSizeRaw;
-    sunSize = 15 * sunSize;
 
     sunGeo.setAttribute(
       "sizeAttr",
@@ -2636,9 +2635,12 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
       );
     };
 
+    sunMat.depthTest = false;
+    sunMat.depthWrite = false;
     sunMat.needsUpdate = true;
 
     sky3dSunPoint = new THREE.Points(sunGeo, sunMat);
+    sky3dSunPoint.renderOrder = 10; 
 
     sky3dSunPoint.position.set(xSun, ySun, zSun);
     sky3dSunPoint.userData = {
