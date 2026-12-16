@@ -3829,7 +3829,7 @@ async function startSky3D() {
   sky3dScene.add(sky3dRootGroup);
   sky3dRootGroup.add(sky3dGround);
   sky3dCamera = new THREE.PerspectiveCamera(
-    60,
+    45,
     canvas.clientWidth / canvas.clientHeight,
     0.1,
     10
