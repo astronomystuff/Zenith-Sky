@@ -2971,6 +2971,11 @@ function proximaCore() {
             return;
         }
     }
+
+    // --- Sun ---
+    if (raw.includes("sun") || raw.includes("sol")) {
+      searchSky3D("sol");
+    }
   
     // --- HD direct match ---
     const hdMatch = raw.match(/\bhd\s*(\d+)\b/i);
@@ -2983,6 +2988,10 @@ function proximaCore() {
                 return;
             }
         }
+    }
+
+    if (raw.includes("sun") || raw.includes("sol")) {
+      searchSky3D("sol");
     }
     
     // --- HIP direct match ---
