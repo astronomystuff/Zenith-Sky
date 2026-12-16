@@ -2517,7 +2517,7 @@ async function buildCelestialSphere(dateCivil, latDeg, lonDeg, maxPoints = 15000
     const y = Math.sin(alt);
     const z = Math.cos(alt) * Math.cos(az);
 
-    const planetRawSize = 0.002 + 0.0375 * Math.pow(1.5, -0.9 * body.mag);
+    const planetRawSize = 0.001 + 0.03 * Math.pow(1.4, -0.8 * body.mag);
     let planetSize = planetRawSize;
     if (isMobile) planetSize *= 15;
 
