@@ -3156,6 +3156,31 @@ function onSky3DClick(event) {
 
   if (!sky3dCelestialSphere) return;
 
+  // --- Sun priority ---
+  if (sky3dSunPoint && sky3dSunPoint.visible) {
+    const sunHits = sky3dRaycaster.intersectObject(sky3dSunPoint);
+
+    if (sunHits.length > 0) {
+      const sun = sky3dSunPoint.userData;
+
+      sky3dTooltip.innerHTML =
+        `<b>${sun.name}</b><br>` +
+        `Mag: ${sun.mag.toFixed(2)}<br>` +
+        `Dist: ${sun.dist.toFixed(2)} AU`;
+
+      sky3dTooltip.style.left = (event.clientX + 12) + "px";
+      sky3dTooltip.style.top = (event.clientY + 12) + "px";
+      sky3dTooltip.style.display = "block";
+
+      clearTimeout(sky3dTooltip.hideTimer);
+      sky3dTooltip.hideTimer = setTimeout(() => {
+        sky3dTooltip.style.display = "none";
+      }, 5000);
+
+      return;
+    }
+  }
+
   const starPoints = sky3dCelestialSphere.children[0];
   const starHits = sky3dRaycaster.intersectObject(starPoints);
 
