@@ -3868,6 +3868,7 @@ async function rebuildCelestialSphere(linesJson, sky3dStarBase, sky3dRootGroup) 
   if (showConstellations) {
       drawConstellationLines(linesJson, sky3dStarBase, sky3dRootGroup);
   }
+  window.isRebuilding = false;
 }
 
 /* ============================================================
@@ -4083,7 +4084,7 @@ if (applyLoc) {
         window.sky3dStarBase,
         window.sky3dRootGroup
       );
-      window.isRebuilding = true;
+      window.isRebuilding = false;
   };
 }
 
