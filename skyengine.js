@@ -4125,6 +4125,12 @@ document.getElementById("sky3d-atmosphere").addEventListener("change", (e) => {
     rebuildCelestialSphere(window.linesJson, window.sky3dStarBase, window.sky3dRootGroup);
 });
 
+document.getElementById("sky3d-sun").addEventListener("change", (e) => {
+    if (!window.sky3dRootGroup) return;
+
+    rebuildCelestialSphere(window.linesJson, window.sky3dStarBase, window.sky3dRootGroup);
+});
+
 /* ============================================================
    Ensure modal wiring runs
    ============================================================ */
