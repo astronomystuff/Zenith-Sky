@@ -933,7 +933,7 @@ function applyProperMotionFromXYZ(star, years) {
     let x = star.x0 + star.vx * KM_S_TO_PC_YR * years;
     let y = star.y0 + star.vy * KM_S_TO_PC_YR * years;
     let z = star.z0 + star.vz * KM_S_TO_PC_YR * years;
-    return xyzToRaDec(x, y, z);
+    return xyzToRaDec(x, y, z); // NOTE: DO WE ACCOUNT FOR SUN'S PM
 }
 
 function computeNutationAngles(jd) {
@@ -3356,7 +3356,7 @@ async function searchSkySun(sunObject) {
   const years = (jd - 2451545.0) / 365.25;
   const R = 696340;
   const D = body.dist * 149597870.7;
-  const theta = 2 * Math.atan(R / D);
+  const theta = 2 * Math.asin(R / D);
   const arcsec = theta * 206265;
   const constellation = nearestStarConstellation(body.ra, body.dec, sky3dStarBase);
   const bodyForAlt = await computeBody(body.name, jd, latDeg, lonDeg);
