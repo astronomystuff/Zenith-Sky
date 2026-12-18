@@ -1444,6 +1444,9 @@ function toJulianDate(civil) {
        + (hour + minute/60 + second/3600) / 24;
 }
 
+function toJulianDateTT(jdUT1, year) {
+  return jdUT1 + getDeltaT(year) / 86400.0;
+}
 
 function gmstFromJulian(jd) {
   const T = (jd - 2451545.0) / 36525.0;
