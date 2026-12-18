@@ -3384,8 +3384,12 @@ async function searchSkySun(sunObject) {
   }
   document.getElementById("sky3d-object-mag").textContent = 
   `Mag: ${body.mag.toFixed(2)}`;
+  document.getElementById("sky3d-object-absmag").textContent =
+  `Abs Mag: 4.85`;
   document.getElementById("sky3d-object-size").textContent =
   `Angular Size: ${arcsec.toFixed(2)}″`;
+  document.getElementById("sky3d-object-spectral").textContent =
+    `Spectral: G2V`;
   document.getElementById("sky3d-object-distance").textContent =
   `Dist: ${body.dist.toFixed(2)} AU`;
   /* document.getElementById("sky3d-object-velocity").textContent =
