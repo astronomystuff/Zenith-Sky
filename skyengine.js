@@ -714,7 +714,7 @@ async function loadStarCSV(url) {
     const proper = cols[idx.proper];
     if (proper && proper.toLowerCase() === "sol") continue;
     
-    if (i % 20000 === 0) {
+    if (i % 10000 === 0) {
       sky3dUpdateLoading(`Loading stars… ${i.toLocaleString()} loaded`);
       await new Promise(requestAnimationFrame);  // <-- THIS is the magic
     }
