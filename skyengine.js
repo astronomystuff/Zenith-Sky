@@ -4236,3 +4236,4 @@ window.searchSky3D = searchSky3D;
 window.applyPrecessionOffsetLTI = applyPrecessionOffsetLTI;
 window.getPrecessionParamsLTI = getPrecessionParamsLTI;
 window.proximaCore = proximaCore;
+window.searchSky3d = searchSky3d;
