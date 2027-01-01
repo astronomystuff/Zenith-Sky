@@ -3121,7 +3121,6 @@ function proximaCore() {
         if (star.gaia)   names.push("gaia " + String(star.gaia));
         if (star.hyg)    names.push("hyg " + String(star.hyg));
         if (star.id)     names.push(String(star.id));
-    }
 
         // Score each token against each name
         for (const t of tokens) {
@@ -3313,6 +3312,75 @@ function sky3dClearInfo() {
   document.getElementById("sky3d-proxima-overview").textContent = "";
   document.getElementById("sky3d-object-refract").textContent = "";
 }
+
+function centerSkyOnXYZ(x, y, z, isLocal = false) {
+  const dir = new THREE.Vector3(x, y, z);
+  if (dir.lengthSq() < 1e-12) return;
+
+  // If coordinates are local to sky3dRootGroup, convert to world space first
+  if (isLocal) {
+    sky3dRootGroup.localToWorld(dir);
+  }
+
+  // 1. Normalize to unit direction
+  dir.normalize();
+  const camForward = new THREE.Vector3(0, 0, -1);
+
+  // Prevent 180° singularity when dir is directly opposite camForward
+  if (dir.dot(camForward) < -0.9999) {
+    dir.x += 0.001;
+    dir.normalize();
+  }
+
+  // 2. Center the target direction on camForward
+  const q = new THREE.Quaternion().setFromUnitVectors(dir, camForward);
+  sky3dRootGroup.quaternion.premultiply(q);
+
+  // 3. Compute camera forward in world space
+  let camForwardWorld = new THREE.Vector3(0, 0, -1)
+    .applyQuaternion(sky3dCamera.quaternion)
+    .normalize();
+
+  const worldUp = new THREE.Vector3(0, 1, 0);
+
+  // 4. Detect zenith crossing (camera flipped)
+  if (camForwardWorld.dot(worldUp) < 0) {
+    const flipQuat = new THREE.Quaternion().setFromAxisAngle(worldUp, Math.PI);
+    sky3dRootGroup.quaternion.premultiply(flipQuat);
+
+    camForwardWorld = new THREE.Vector3(0, 0, -1)
+      .applyQuaternion(sky3dCamera.quaternion)
+      .normalize();
+  }
+
+  // 5. Remove roll so the sky stays upright relative to worldUp
+  const skyUpWorld = new THREE.Vector3(0, 1, 0)
+    .applyQuaternion(sky3dRootGroup.quaternion)
+    .normalize();
+
+  const projectedSkyUp = skyUpWorld.clone().sub(
+    camForwardWorld.clone().multiplyScalar(skyUpWorld.dot(camForwardWorld))
+  );
+  const projectedWorldUp = worldUp.clone().sub(
+    camForwardWorld.clone().multiplyScalar(worldUp.dot(camForwardWorld))
+  );
+
+  // Guard against degenerate projection straight at the zenith/nadir
+  if (projectedSkyUp.lengthSq() < 1e-8 || projectedWorldUp.lengthSq() < 1e-8) return;
+  projectedSkyUp.normalize();
+  projectedWorldUp.normalize();
+
+  const dot = THREE.MathUtils.clamp(projectedSkyUp.dot(projectedWorldUp), -1, 1);
+  const angle = Math.acos(dot);
+
+  const cross = projectedSkyUp.clone().cross(projectedWorldUp);
+  const sign = cross.dot(camForwardWorld) < 0 ? -1 : 1;
+
+  const rollQuat = new THREE.Quaternion().setFromAxisAngle(camForwardWorld, angle * sign);
+  sky3dRootGroup.quaternion.premultiply(rollQuat);
+}
+
+
 
 async function searchSkySun(sunObject) {
   const body = sunObject.userData;
