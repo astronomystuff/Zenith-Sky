@@ -3030,6 +3030,46 @@ function proximaCore() {
         return;
     }
 
+    // --- Bayer match ---
+    const bayerToAbbrev = {
+        alpha: "alp", beta: "bet", gamma: "gam", delta: "del", epsilon: "eps",
+        zeta: "zet", eta: "eta", theta: "the", iota: "iot", kappa: "kap",
+        lambda: "lam", mu: "mu", nu: "nu", xi: "xi", omicron: "omi",
+        pi: "pi", rho: "rho", sigma: "sig", tau: "tau", upsilon: "ups",
+        phi: "phi", chi: "chi", psi: "psi", omega: "ome"
+    };
+
+    const conToken = tokens.find(t => con3.has(t));
+    if (conToken) {
+        let bayerRoot = null;
+        let bayerNum = "";
+
+        for (let i = 0; i < tokens.length; i++) {
+            const m = tokens[i].match(/^([a-z]+)(\d*)$/);
+            if (m && bayerToAbbrev[m[1]]) {
+                bayerRoot = bayerToAbbrev[m[1]];
+                bayerNum = m[2] || (tokens[i + 1] && /^\d+$/.test(tokens[i + 1]) ? tokens[i + 1] : "");
+                break;
+            }
+        }
+
+        if (bayerRoot) {
+            const target = (bayerRoot + bayerNum).toLowerCase(); // e.g. "alp", "pi3", "alp1"
+            const match = sky3dStarBase.find(star => {
+                if (!star.bayer || !star.con) return false;
+                if (star.con.toLowerCase() !== conToken) return false;
+                const sb = star.bayer.toLowerCase().replace(/[^a-z0-9]/g, "");
+                return sb === target || (!bayerNum && sb.startsWith(bayerRoot));
+            });
+
+            if (match) {
+                const key = match.proper || (match.hip ? `hip ${match.hip}` : match.hd ? `hd ${match.hd}` : `${match.bayer} ${match.con}`);
+                searchSky3D(key.toLowerCase());
+                return;
+            }
+        }
+    }
+
     // --- FAST LEVENSHTEIN (single-row DP) ---
     function lev(a, b) {
         const m = a.length, n = b.length;
@@ -3081,28 +3121,6 @@ function proximaCore() {
         if (star.gaia)   names.push("gaia " + String(star.gaia));
         if (star.hyg)    names.push("hyg " + String(star.hyg));
         if (star.id)     names.push(String(star.id));
-    
-        // --- BAYER → GREEK NORMALIZATION ---
-        if (star.bayer && star.con) {
-        const greekMap = {
-            alp: "alpha", bet: "beta", gam: "gamma", del: "delta", eps: "epsilon",
-            zet: "zeta", eta: "eta", the: "theta", iot: "iota", kap: "kappa",
-            lam: "lambda", mu: "mu", nu: "nu", xi: "xi", omi: "omicron",
-            pi: "pi", rho: "rho", sig: "sigma", tau: "tau", ups: "upsilon",
-            phi: "phi", chi: "chi", psi: "psi", ome: "omega"
-        };
-
-        let b = star.bayer.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const match = b.match(/^([a-z]+)(\d*)$/);
-        if (match) {
-            const root = match[1];
-            const greek = greekMap[root];
-            if (greek) {
-                // e.g. "alpha cru", "alpha crucis"
-                names.push(greek);
-                names.push(`${greek} ${star.con.toLowerCase()}`);
-            }
-        }
     }
 
         // Score each token against each name
@@ -3119,7 +3137,7 @@ function proximaCore() {
                 else if (d === 2) score += 35;
                 else if (d === 3) score += 7;
 
-                // Partial matches (Bayer Greek, constellation roots)
+                // Partial matches
                 if (name.includes(t)) score += 50;
             }
         }
