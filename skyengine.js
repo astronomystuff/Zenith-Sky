@@ -3313,6 +3313,38 @@ function sky3dClearInfo() {
   document.getElementById("sky3d-object-refract").textContent = "";
 }
 
+
+function getCenterPos(x1, y1, z1, x2, y2, z2) {
+  const r1 = Math.sqrt(1 - Math.pow(y1, 2));
+  const r2 = Math.sqrt(1 - Math.pow(y2, 2));
+  const u1 = x1 / r1;
+  const u2 = x2 / r2;
+  const v1 = z1 / r1;
+  const v2 = z2 / r2;
+  // y-up
+  const eps = Math.pow(10, -6);
+
+  const xmid = ((u1 + u2) / 2) - (eps * v1);
+  const zmid = ((v1 + v2) / 2) + (eps * u1);
+  let d = Math.sqrt(Math.pow(xmid, 2) + Math.pow(zmid, 2));
+  d = Math.max(d, eps);
+
+  const xtar1 = xmid * (r1 / d);
+  const ztar1 = zmid * (r1 / d);
+  const ytar1 = y1;
+
+  const xtar2 = u2 * r1;
+  const ztar2 = v2 * r1;
+  const ytar2 = y1;
+
+  const xtar3 = x2;
+  const ztar3 = z2;
+  const ytar3 = y2;
+
+  return { xtar1, ytar1, ztar1, xtar2, ytar2, ztar2, xtar3, ytar3, ztar3 };
+}
+
+
 function centerSkyOnXYZ(x, y, z, isLocal = false) {
   const dir = new THREE.Vector3(x, y, z);
   if (dir.lengthSq() < 1e-12) return;
